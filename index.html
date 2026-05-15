@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>肩書きランキング</title>
+<style>
+body{
+  text-align:center;
+  font-family:sans-serif;
+  margin:0;
+  font-size:18px;
+  background:url("your-image.png") no-repeat center center fixed;
+  background-size:cover;
+}
+.overlay{
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.45);
+  top:0;left:0;
+  z-index:-1;
+}
+.container{
+  width:380px;
+  margin:20px auto;
+}
+.block{
+  background:rgba(255,255,255,0.92);
+  padding:20px;
+  margin-bottom:15px;
+  border-radius:10px;
+}
+.menu{text-align:left;}
+input{width:260px;padding:8px;margin:8px 0;text-align:center;}
+button{margin:8px;}
+.row{display:flex;justify-content:space-between;}
+.count{font-weight:bold;}
+.error{color:red;}
+</style>
+</head>
+<body>
+
+<div class="overlay"></div>
+
+<div class="container">
+
+<h1 style="color:white;">肩書きランキング</h1>
+
+<div id="home" class="block menu">
+<p>何をしますか？</p>
+<p>1.追加</p>
+<p>2.順位</p>
+<p>3.一つ削除</p>
+<p>4.全て削除</p>
+<input id="homeInput">
+</div>
+
+<div id="add" class="block" style="display:none;">
+<p>ニックネーム</p>
+<input id="name"><br>
+<p>スペシャル</p>
+<input id="special"><br>
+<p>通常</p>
+<input id="normal"><br>
+<button onclick="addData()">確定</button>
+<button onclick="goHome()">ホーム</button>
+</div>
+
+<div id="list" class="block" style="display:none;">
+<div id="listContent"></div>
+<button onclick="goHome()">ホーム</button>
+</div>
+
+<div id="rank" class="block" style="display:none;">
+<div id="rankContent"></div>
+<button onclick="goHome()">ホーム</button>
+</div>
+
+<div id="deleteOne" class="block" style="display:none;">
+<div id="deleteList"></div>
+<input id="deleteInput"><br>
+<button onclick="deleteOne()">削除</button>
+<button onclick="goHome()">ホーム</button>
+</div>
+
+<div id="deleteAll" class="block" style="display:none;">
+<p>本当に削除しますか？</p>
+<input id="confirm1"><br>
+<p>本当にいいんですね？</p>
+<input id="confirm2"><br>
+<button onclick="deleteAll()">実行</button>
+<button onclick="goHome()">ホーム</button>
+</div>
+
+</div>
+
+<script>
+let data=[];
+
+const homeInput=document.getElementById("homeInput");
+const nameInput=document.getElementById("name");
+const specialInput=document.getElementById("special");
+const normalInput=document.getElementById("normal");
+const deleteInput=document.getElementById("deleteInput");
+const confirm1=document.getElementById("confirm1");
+const confirm2=document.getElementById("confirm2");
+
+function save(){localStorage.setItem("rankData",JSON.stringify(data));}
+function load(){
+let s=localStorage.getItem("rankData");
+if(s)data=JSON.parse(s);
+}
+load();
+
+function isHalf(v){return /^[0-9]+$/.test(v);}
+
+function valid(s,n){
+if(s===0&&n<=5)return true;
+if(s===1&&n>=2&&n<=5)return true;
+if(s===2&&n>=3&&n<=5)return true;
+return false;
+}
+
+function clearInputs(){
+nameInput.value="";
+specialInput.value="";
+normalInput.value="";
+}
+
+function show(id){
+["home","add","list","rank","deleteOne","deleteAll"].forEach(i=>{
+document.getElementById(i).style.display="none";
+});
+document.getElementById(id).style.display="block";
+
+/* 自動フォーカス */
+setTimeout(()=>{
+if(id==="home") homeInput.focus();
+if(id==="add") nameInput.focus();
+if(id==="deleteOne") deleteInput.focus();
+if(id==="deleteAll") confirm1.focus();
+},0);
+}
+
+/* ホーム Enter */
+homeInput.addEventListener("keydown",e=>{
+if(e.key==="Enter"){
+let v=homeInput.value;
+if(!isHalf(v))return;
+homeInput.value="";
+if(v==="1"){clearInputs();show("add");}
+if(v==="2")showRank();
+if(v==="3")showDelete();
+if(v==="4")show("deleteAll");
+}
+});
+
+/* 入力フロー */
+nameInput.addEventListener("keydown",e=>{
+if(e.key==="Enter")specialInput.focus();
+});
+specialInput.addEventListener("keydown",e=>{
+if(e.key==="Enter"){
+if(!isHalf(specialInput.value))return;
+normalInput.focus();
+}
+});
+normalInput.addEventListener("keydown",e=>{
+if(e.key==="Enter")addData();
+});
+
+/* 削除 */
+deleteInput.addEventListener("keydown",e=>{
+if(e.key==="Enter")deleteOne();
+});
+
+/* 全削除 */
+confirm1.addEventListener("keydown",e=>{
+if(e.key==="Enter")confirm2.focus();
+});
+confirm2.addEventListener("keydown",e=>{
+if(e.key==="Enter")deleteAll();
+});
+
+function goHome(){show("home");}
+
+function addData(){
+let s=specialInput.value,n=normalInput.value;
+if(!isHalf(s)||!isHalf(n))return;
+s=+s;n=+n;
+if(!valid(s,n))return;
+
+data.push({name:nameInput.value,s,n});
+save();
+clearInputs();
+showList(s,n);
+}
+
+function row(t,c){
+let d=document.createElement("div");
+d.className="row";
+d.innerHTML="<span>"+t+"</span><span class='count'>"+c+"人</span>";
+return d;
+}
+
+const titles=[
+{s:0,n:0,name:"自称勇者"},
+{s:0,n:1,name:"新星の勇者"},
+{s:0,n:2,name:"噂の勇者"},
+{s:0,n:3,name:"気高き勇者"},
+{s:0,n:4,name:"不屈の勇者"},
+{s:0,n:5,name:"無双の勇者"},
+{s:1,n:2,name:"疾風の英雄"},
+{s:1,n:3,name:"烈火の英雄"},
+{s:1,n:4,name:"覇道の英雄"},
+{s:1,n:5,name:"真・英雄"},
+{s:2,n:3,name:"白暁を跳躍せし者"},
+{s:2,n:4,name:"蒼穹を翔けし者"},
+{s:2,n:5,name:"天翔る最果てへの到達者"}
+];
+
+function showList(s,n){
+show("list");
+listContent.innerHTML="";
+let i=titles.findIndex(t=>t.s===s&&t.n===n);
+for(let j=titles.length-1;j>=0;j--){
+let t=titles[j];
+let name=(j>i)?"？？？？":t.name;
+let c=data.filter(d=>d.s===t.s&&d.n===t.n).length;
+listContent.appendChild(row(name,c));
+}
+}
+
+function showRank(){
+show("rank");
+rankContent.innerHTML="";
+for(let i=titles.length-1;i>=0;i--){
+let t=titles[i];
+let c=data.filter(d=>d.s===t.s&&d.n===t.n).length;
+rankContent.appendChild(row(t.name,c));
+}
+}
+
+function showDelete(){
+show("deleteOne");
+deleteList.innerHTML="";
+data.forEach((d,i)=>{
+let div=document.createElement("div");
+div.textContent=(i+1)+". "+d.name;
+deleteList.appendChild(div);
+});
+}
+
+function deleteOne(){
+let n=deleteInput.value;
+if(!isHalf(n))return;
+data.splice(n-1,1);
+save();
+showDelete();
+}
+
+function deleteAll(){
+if(confirm1.value==="はい"&&confirm2.value==="はい"){
+data=[];save();
+}
+show("home");
+}
+</script>
+
+</body>
+</html>
